@@ -1,0 +1,46 @@
+# CHECKED AGAINST DOCS, NOT EXECUTED: syntax follows the import-linter docs (v2.17, via context7 on 2026-12-02).
+# Not yet run in any real repo. Run `lint-imports` once and expect to adjust the module names.
+#
+# Layout assumed (NASINI app-conciliaciones):
+#   app/<context>/domain/   app/<context>/application/   app/<context>/ports.py
+#   app/adapters/           app/api/
+# Put this in backend/pyproject.toml (or a .importlinter file), add `import-linter` to the dev
+# dependency group, and run: uv run lint-imports
+#
+# `*` stands for one module name, `**` includes subpackages. Indirect imports count by default
+# (set allow_indirect_imports = true on a contract only as a deliberate, recorded exception).
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Domain, application and ports never import adapters or api"
+type = "forbidden"
+source_modules = [
+    "app.*.domain",
+    "app.*.application",
+    "app.*.ports",
+]
+forbidden_modules = [
+    "app.adapters",
+    "app.api",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain never imports application or ports"
+type = "forbidden"
+source_modules = [
+    "app.*.domain",
+]
+forbidden_modules = [
+    "app.*.application",
+    "app.*.ports",
+]
+
+# Optional: keep the domain free of frameworks and IO libraries. Requires
+# `include_external_packages = true` in [tool.importlinter] above; list the packages your repo uses.
+# [[tool.importlinter.contracts]]
+# name = "Domain imports no framework or IO library"
+# type = "forbidden"
+# source_modules = ["app.*.domain"]
+# forbidden_modules = ["sqlalchemy", "fastapi", "httpx", "selenium"]
