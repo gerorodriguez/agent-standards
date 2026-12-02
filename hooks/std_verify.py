@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
 """std-verify: Claude Code Stop hook that runs auto-detected verification.
 
-Claude Code contract: JSON on stdin (session_id, cwd, ...). Exit 0 allows the
-stop; exit 2 blocks it and feeds stderr back to the agent as the reason to keep
-working. This hook is FAIL-OPEN (any internal problem exits 0) and never writes
-to stdout.
+Claude Code contract: JSON on stdin (session_id, cwd, stop_hook_active, ...).
+The hook ALWAYS exits 0. Silence allows the stop. To block, it prints exactly
+one JSON object, {"decision":"block","reason":"..."}, on stdout; Claude Code
+feeds the reason back to the agent. Exit 2 is deliberately not used: Claude Code
+treats it as a non-blocking error when stdout is blank and stderr contains "No
+such file" or "can't open", which a failing check's output can easily contain.
+The hook never writes to stderr, and never to stdout except for that one object.
+
+FAIL-OPEN: any internal problem exits 0 silently (the exception goes to the log).
+
+TRUST GATE: the hook runs repo-controlled code (.agent-verify, package scripts,
+pytest) without a Claude permission prompt, so it only runs in trusted repos:
+no git remote, or the owner of `origin` (else the first remote) is trusted via
+STD_TRUSTED_OWNERS, <config dir>/trusted-owners or STD_VERIFY_TRUST_ALL=1.
 
 Also importable: detect_checks() and discover_roots() are shared with
 scripts/bootstrap_repo.py.
@@ -265,6 +275,61 @@ def parse_porcelain(raw: bytes) -> list[str]:
     return paths
 
 
+# --------------------------------------------------------------------------
+# Trust gate
+# --------------------------------------------------------------------------
+
+_SCP_URL_RE = re.compile(r"^(?:[\w.-]+@)?[\w.-]+:(?!//)([^/\s]+)/[^/\s]+?(?:\.git)?/?$")
+_SCHEME_URL_RE = re.compile(r"^(?:https?|ssh|git)://(?:[^@/\s]+@)?[^/\s:]+(?::\d+)?/([^/\s]+)/[^/\s]+?(?:\.git)?/?$")
+
+
+def parse_owner(url: str) -> str | None:
+    """Owner of a git remote URL (git@host:owner/repo, https://host/owner/repo, ssh://...), lowercased."""
+    url = url.strip()
+    match = _SCHEME_URL_RE.match(url) or _SCP_URL_RE.match(url)
+    return match.group(1).lower() if match else None
+
+
+def config_dir() -> Path:
+    explicit = os.environ.get("STD_CONFIG_DIR")
+    if explicit:
+        return Path(explicit)
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return Path(base) / "agent-standards"
+
+
+def trusted_owners() -> set[str]:
+    """Union of STD_TRUSTED_OWNERS (comma-separated) and <config dir>/trusted-owners (one per line)."""
+    owners = {o.strip().lower() for o in os.environ.get("STD_TRUSTED_OWNERS", "").split(",") if o.strip()}
+    try:
+        text = (config_dir() / "trusted-owners").read_text(encoding="utf-8")
+    except OSError:
+        text = ""
+    for line in text.splitlines():
+        owner = line.split("#", 1)[0].strip().lower()
+        if owner:
+            owners.add(owner)
+    return owners
+
+
+def check_trust(repo: str) -> tuple[bool, str | None]:
+    """Return (trusted, owner). No remotes means trusted; otherwise the origin owner must be trusted."""
+    if os.environ.get("STD_VERIFY_TRUST_ALL", "").strip() == "1":
+        return True, None
+    remotes_raw = _git(repo, "remote")
+    if remotes_raw is None:
+        raise RuntimeError("git remote failed")
+    remotes = remotes_raw.decode("utf-8", "replace").split()
+    if not remotes:
+        return True, None
+    name = "origin" if "origin" in remotes else remotes[0]
+    url = _git(repo, "remote", "get-url", name)
+    owner = parse_owner(url.decode("utf-8", "replace")) if url else None
+    if owner is None:
+        return False, None
+    return owner in trusted_owners(), owner
+
+
 def changed_files(repo: str) -> list[str] | None:
     out = _git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     return None if out is None else parse_porcelain(out)
@@ -442,6 +507,7 @@ def record(ctx: dict, result: str, **extra) -> None:
             "session": ctx.get("session"),
             "changed_count": ctx.get("changed_count", 0),
             "checks": ctx.get("checks", []),
+            "stop_hook_active": ctx.get("stop_hook_active"),
             "result": result,
             **extra,
         }
@@ -474,6 +540,8 @@ def run(ctx: dict) -> int:
         return 0
     session = payload.get("session_id")
     ctx["session"] = session if isinstance(session, str) and session else "nosession"
+    active = payload.get("stop_hook_active")
+    ctx["stop_hook_active"] = active if isinstance(active, bool) else None
     cwd = payload.get("cwd")
     cwd = cwd if isinstance(cwd, str) and cwd else os.getcwd()
 
@@ -494,11 +562,21 @@ def run(ctx: dict) -> int:
         record(ctx, "skip", reason="clean")
         return 0
 
+    trusted, owner = check_trust(repo)
+    if not trusted:
+        record(ctx, "skip", reason="untrusted_repo", owner=owner)
+        return 0
+
     fp = fingerprint(repo, changed)
     state_path = _state_file(directory, ctx["session"])
     state = _load_state(state_path)
     entry = state.get(repo) if isinstance(state.get(repo), dict) else {}
     blocks = entry.get("blocks", 0) if isinstance(entry.get("blocks"), int) else 0
+    if ctx["stop_hook_active"] is False and blocks:
+        # Not continuing from a stop hook: a new turn is a new attempt.
+        blocks = 0
+        state[repo] = {**entry, "blocks": 0}
+        _save_state(state_path, state)
     if fp == entry.get("last_pass_fingerprint"):
         record(ctx, "skip", reason="unchanged")
         return 0
@@ -535,8 +613,10 @@ def run(ctx: dict) -> int:
         state[repo] = {"last_pass_fingerprint": entry.get("last_pass_fingerprint"), "blocks": blocks}
         _save_state(state_path, state)
         record(ctx, "block")
-        sys.stderr.write(build_message(failed, repo, blocks, cap) + "\n")
-        return 2
+        reason = build_message(failed, repo, blocks, cap)
+        sys.stdout.write(json.dumps({"decision": "block", "reason": reason}) + "\n")
+        sys.stdout.flush()
+        return 0
     state[repo] = {"last_pass_fingerprint": fp, "blocks": 0}
     _save_state(state_path, state)
     record(ctx, "pass")
@@ -544,7 +624,7 @@ def run(ctx: dict) -> int:
 
 
 def main() -> int:
-    ctx: dict = {"repo": None, "session": "nosession", "changed_count": 0, "checks": []}
+    ctx: dict = {"repo": None, "session": "nosession", "changed_count": 0, "checks": [], "stop_hook_active": None}
     try:
         return run(ctx)
     except Exception:
