@@ -115,6 +115,26 @@ class RenderingTests(BootstrapTestCase):
         self.assertIn("would create", result.stdout)
         self.assertEqual(git(repo, "status", "--porcelain").stdout, "")
 
+    def test_project_is_named_after_the_remote_not_the_directory(self):
+        # A worktree or scratch checkout often lives in a directory with an unrelated name.
+        cases = [
+            ("scratch-checkout", [("origin", "https://github.com/nasini-organization/real-name.git")], "real-name"),
+            ("worktree-1", [("origin", "git@github.com:someone/ssh-name.git")], "ssh-name"),
+            ("worktree-2", [("origin", "https://github.com/someone/no-suffix/")], "no-suffix"),
+            ("worktree-3", [("aaa", "git@github.com:x/other.git"), ("origin", "git@github.com:x/the-origin.git")], "the-origin"),
+            ("local-path-remote", [("origin", "/srv/git/local.git")], "local"),
+            ("unparsable-remote", [("origin", "weird")], "unparsable-remote"),
+            ("plain-dir-name", [], "plain-dir-name"),
+        ]
+        for dirname, remotes, expected in cases:
+            with self.subTest(dirname):
+                repo = init_repo(self.tmp / dirname)
+                for name, url in remotes:
+                    git(repo, "remote", "add", name, url)
+                result = self.bootstrap(repo, "--profile", "nasini")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue((repo / "AGENTS.md").read_text().startswith(f"# {expected}\n"))
+
     def test_refuses_to_render_an_agents_md_over_100_lines(self):
         write(self.standards / "templates" / "AGENTS.md.tmpl", "line\n" * 101)
         repo = self.monorepo()

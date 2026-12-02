@@ -57,6 +57,15 @@ def remote_owner_and_name(repo: Path) -> tuple[str, str] | None:
     return (match.group(1), match.group(2)) if match else None
 
 
+def project_name(repo: Path) -> str:
+    """The repo name from the git remote; the directory name is only a fallback.
+
+    A worktree or scratch checkout often sits in a directory with an unrelated name.
+    """
+    remote = remote_owner_and_name(repo)
+    return remote[1] if remote else repo.name
+
+
 def resolve_profile(repo: Path, requested: str) -> str:
     if requested != "auto":
         return requested
@@ -144,7 +153,7 @@ def bootstrap(repo: Path, profile: str, dry_run: bool, force: bool) -> int:
     stacks, verify = detect_stack(repo)
     if not agents.exists() or force:
         rendered = Template(template_path.read_text(encoding="utf-8")).safe_substitute(
-            project=repo.name, profile=profile, stacks=stacks, verify_commands=verify
+            project=project_name(repo), profile=profile, stacks=stacks, verify_commands=verify
         )
         lines = len(rendered.splitlines())
         if lines > MAX_LINES:
