@@ -1,6 +1,6 @@
 ---
 name: std-architecture
-description: "Trigger: architecture, hexagonal, layers, ports, adapters, domain import, new bounded context, boundaries. Place code by layer; enforce boundaries by tool."
+description: "Trigger: architecture, hexagonal, layers, ports, adapters, new bounded context, add a use case, new endpoint, repository, ORM, database access, import SessionLocal, domain import, boundaries. Place code by layer; enforce by tool."
 license: Apache-2.0
 metadata:
   author: "gerorodriguez"

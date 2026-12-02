@@ -1,6 +1,6 @@
 ---
 name: std-verify
-description: "Trigger: verify, lint, tests failing, std-verify blocked, definition of done, .agent-verify. Run checks, fix root causes, never bypass, report evidence."
+description: "Trigger: verify, lint, done, finished, ready, is it working, check, make check, CI red, tests failing, std-verify blocked, .agent-verify. Run checks, fix root causes, never bypass, report evidence."
 license: Apache-2.0
 metadata:
   author: "gerorodriguez"
@@ -10,6 +10,8 @@ metadata:
 ## Activation Contract
 
 Use before declaring work done, when the Stop hook prints `std-verify: N check(s) failed`, or when asked to set up or explain verification.
+
+Use it before answering any "is it done/finished/ready/working?" question.
 
 ## Hard Rules
 
