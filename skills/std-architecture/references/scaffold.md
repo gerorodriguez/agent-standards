@@ -47,6 +47,8 @@ Adjust the folder patterns in the enforcement assets if the repo uses a differen
 
 - Python: `import-linter` (`lint-imports`), see `assets/importlinter-contract.toml`.
 - TypeScript: `eslint-plugin-boundaries` or `dependency-cruiser`, see the other two assets.
+- `eslint-plugin-boundaries` delegates import resolution to `import/resolver`: without a TypeScript resolver, extension-less relative imports become unknown elements and alias imports are silently treated as external, so violations pass. The asset header has the setup.
+- Prove enforcement with a negative probe: add one forbidden import (domain importing an adapter), confirm the tool fails, then remove it.
 - Run the tool in CI and add it to the repo's Verify commands.
 - Indirect imports count in the import-linter contract by default: a domain module importing a helper that imports an adapter is a violation. That is intended.
 
