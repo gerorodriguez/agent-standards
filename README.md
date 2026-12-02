@@ -14,6 +14,7 @@ One shared, portable standard for agentic work at NASINI and Orkia: a constituti
 ```sh
 make install                          # link skills and hook into ~/.claude, register the Stop hook
 python3 scripts/install.py --check    # status table; exit 0 only if everything is in place
+python3 scripts/install.py --trust nasini-organization   # let the hook verify repos owned by this org
 python3 scripts/install.py --dry-run  # print the plan, change nothing
 make uninstall                        # remove only what points into this repo
 ```
@@ -23,6 +24,8 @@ make uninstall                        # remove only what points into this repo
 ## Use
 
 - Bootstrap a repo: `python3 scripts/bootstrap_repo.py <repo> --profile nasini|orkia --dry-run`; drop `--dry-run` to write.
+- The hook blocks by printing `{"decision":"block","reason":...}` on stdout and exiting 0 (never exit 2). It allows at most 2 blocks per turn; a new turn (`stop_hook_active` false) starts a fresh count.
+- Trust gate: the hook runs repo-controlled code (`.agent-verify`, package scripts, pytest) without a permission prompt, so it only verifies repos with no git remote or whose `origin` owner is trusted. Nobody is trusted by default: add owners with `install.py --trust OWNER`, the `STD_TRUSTED_OWNERS` env var or `~/.config/agent-standards/trusted-owners`. `--check` lists them and warns when none are set.
 - Opt out of the hook: `STD_VERIFY=off`. Tune: `STD_VERIFY_MAX_BLOCKS` (default 2), `STD_VERIFY_CHECK_TIMEOUT` (default 240 s).
 - Every hook run is logged to `verify.log` under `${XDG_STATE_HOME:-~/.local/state}/agent-standards` (or `STD_STATE_DIR`).
 - Replace auto-detected checks with an executable `.agent-verify` (template in `skills/std-verify/assets/`).
@@ -58,6 +61,6 @@ Not set up. Options: `npx skills add <owner>/agent-standards` (third-party CLI; 
 
 - No eval has been run yet; skill behavior is unproven against a baseline.
 - The Stop hook runs only in Claude Code and fails open. Other agents rely on `AGENTS.md`.
-- The hook may not block when a failing check prints "No such file" (ADR 0002).
+- Until an owner is trusted, the hook skips repos that have a git remote (`verify.log` shows `untrusted_repo`).
 - Profiles are a snapshot of 2026-12-02 and will age.
 - Open gaps in NASINI repos: no typing tool, no shared lint or test CI template.

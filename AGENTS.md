@@ -28,7 +28,8 @@ Shared agent standard for NASINI and Orkia: constitution, profiles, `std-*` skil
 - Write each skill `description` as one quoted line starting with `Trigger:`.
 - Change a skill only through a PR that adds or updates eval scenarios. Say plainly that no eval has run until a run-log row exists.
 - State only verified facts about NASINI or Orkia. Cite the source file or label it a proposal. Check tool syntax (import-linter, eslint-plugin-boundaries, dependency-cruiser) against its docs or mark the asset `UNVERIFIED TEMPLATE`.
-- Keep `hooks/std_verify.py` fail-open: an internal error must exit 0, and it must never write to stdout.
+- Keep `hooks/std_verify.py` fail-open and always exit 0: it blocks only by printing one `{"decision":"block",...}` JSON object on stdout (never exit 2, never stderr), and an internal error stays silent.
+- Keep its trust gate: no checks run in a repo with an untrusted remote owner (ADR 0002).
 - Test behavior through the real scripts with temp dirs and stub executables (see `tests/`). Mock no internal collaborator.
 - Do not touch `~/.claude`, push or open a PR unless the user asked. `make install` changes `~/.claude`: run it only on request.
 
