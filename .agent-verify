@@ -1,0 +1,5 @@
+#!/bin/sh
+# Verification override read by hooks/std_verify.py (dogfooding): lint + tests.
+set -e
+cd "$(dirname "$0")"
+exec make check
