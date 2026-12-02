@@ -55,13 +55,11 @@ make uninstall                        # remove only what points into this repo
 
 ## Share later
 
-Not set up. Options: `npx skills add <owner>/agent-standards` (third-party CLI; whether it symlinks or copies by default is unverified; set `DO_NOT_TRACK=1` to turn telemetry off) or a plugin wrapper around `skills/`. After a move to the `nasini-organization` org, switch the runner in `ci/validate.yml` to `["self-hosted","nasini"]`.
+Not set up. Options: `npx skills add <owner>/agent-standards` (third-party CLI; whether it symlinks or copies by default is unverified; set `DO_NOT_TRACK=1` to turn telemetry off) or a plugin wrapper around `skills/`. After a move to the `nasini-organization` org, switch the runner in `.github/workflows/validate.yml` to `["self-hosted","nasini"]`.
 
 ## Known limitations
 
 - No eval has been run yet; skill behavior is unproven against a baseline.
-- The Stop hook runs only in Claude Code and fails open. Other agents rely on `AGENTS.md`.
-- CI is not active yet: the first push lacked the `workflow` scope. Activation steps are at the top of `ci/validate.yml`; until then `make check` is the gate.
-- Until an owner is trusted, the hook skips repos that have a git remote (`verify.log` shows `untrusted_repo`).
+- The Stop hook runs only in Claude Code and fails open. Other agents rely on `AGENTS.md`.- Until an owner is trusted, the hook skips repos that have a git remote (`verify.log` shows `untrusted_repo`).
 - Profiles are a snapshot of 2026-12-02 and will age.
 - Open gaps in NASINI repos: no typing tool, no shared lint or test CI template.
