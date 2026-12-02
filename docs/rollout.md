@@ -19,8 +19,8 @@ Presence of files only; quality is not assessed. `Y` = present, `-` = absent. Ne
 | trading-desk | - | Y | - | Y | Y | - | Move `CLAUDE.md` content into `AGENTS.md`; make `CLAUDE.md` the shim. |
 | informate-mav | - | Y | - | Y | Y | - | Move `CLAUDE.md` content into `AGENTS.md`; make `CLAUDE.md` the shim. |
 | oms-execution | Y | - | - | none | Y | - | Add the `CLAUDE.md` shim; add CI. |
-| app-conciliaciones | - | - | - | none | Y (backend and frontend) | - | Bootstrap with `--profile nasini`; add CI (labels `["self-hosted","nasini"]`); add the import-linter contract. |
-| orkia-admin | Y (267 lines) | Y (shim) | Y | Y | backend only | - | Work through the cleanup list below. |
+| app-conciliaciones | - | - | - | none | Y (backend and frontend) | - | Bootstrap is done on a local, unpushed branch `chore/agent-standards` (worktree `app-conciliaciones-worktrees/agent-standards`, commit `abf6719`: `AGENTS.md`, `CLAUDE.md` shim, PR template). Next: review and open the PR; add CI (labels `["self-hosted","nasini"]`); add the import-linter contract. |
+| orkia-admin | Y (267 lines) | Y (shim) | Y | Y | backend only | - | Cleanup item 2 and the `Standards profile: orkia` line are done on a local, unpushed branch `chore/agent-standards` (worktree `orkia-admin-worktrees/agent-standards`, commit `31705c2`). The rest of the cleanup list below is open. |
 
 Notes:
 
