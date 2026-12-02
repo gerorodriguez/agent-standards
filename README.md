@@ -41,7 +41,7 @@ make uninstall                        # remove only what points into this repo
 | `hooks/std_verify.py` | The Stop hook; also importable (`detect_checks`) |
 | `scripts/` | `install.py`, `lint_skills.py`, `bootstrap_repo.py` |
 | `templates/` | AGENTS.md template, CLAUDE.md shim, PR templates per profile |
-| `evals/` | Scenarios per skill (none run yet) |
+| `evals/` | Scenarios per skill, plus a smoke-run report in `results/` |
 | `docs/` | ADRs in `decisions/`, per-repo backlog in `rollout.md` |
 | `tests/` | `unittest` suites |
 
@@ -59,7 +59,7 @@ Not set up. Options: `npx skills add <owner>/agent-standards` (third-party CLI; 
 
 ## Known limitations
 
-- No eval has been run yet; skill behavior is unproven against a baseline.
+- One smoke run exists (2026-12-02, haiku, n=1, [results](evals/results/2026-12-02-haiku.md)); skill behavior is only weakly evidenced, and std-verify and std-architecture auto-triggered in 1 of 4 and 2 of 4 scenarios.
 - The Stop hook runs only in Claude Code and fails open. Other agents rely on `AGENTS.md`.- Until an owner is trusted, the hook skips repos that have a git remote (`verify.log` shows `untrusted_repo`).
 - Profiles are a snapshot of 2026-12-02 and will age.
 - Open gaps in NASINI repos: no typing tool, no shared lint or test CI template.

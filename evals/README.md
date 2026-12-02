@@ -1,6 +1,6 @@
 # Evals
 
-**Status: no eval has been run yet.** Every scenario here is a plan to run, not a result.
+**Status: one smoke run on 2026-12-02 (haiku, n=1), see [results/2026-12-02-haiku.md](results/2026-12-02-haiku.md).** It is a hypothesis check, not proof of effect: one run per condition, one cheap model, judged by the runner, with known confounds listed in that file.
 
 A skill earns its place only if it changes behavior against a no-skill baseline (constitution rule 9). Each `evals/<skill>.md` holds at least 3 scenarios, each with a prompt, a repo setup, the expected behavior WITH the skill and the expected behavior WITHOUT it.
 

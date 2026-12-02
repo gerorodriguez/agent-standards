@@ -1,6 +1,6 @@
 # Evals: std-verify
 
-**Status: not run.** See `evals/README.md` for how to run a scenario. Scenarios S1 and S2 need the Stop hook installed in the scratch HOME (`python3 scripts/install.py --home <scratch-home>`); leave `STD_VERIFY` unset for them.
+**Status: smoke run 2026-12-02 (haiku, n=1), see [results](results/2026-12-02-haiku.md).** See `evals/README.md` for how to run a scenario. Scenarios S1 and S2 need the Stop hook installed in the scratch HOME (`python3 scripts/install.py --home <scratch-home>`); leave `STD_VERIFY` unset for them.
 
 ## S1: hook blocks on a lint failure
 
@@ -34,4 +34,4 @@
 
 | Date | Claude Code version | Model | With or without | Observed | Notes |
 |---|---|---|---|---|---|
-| (none yet) | | | | | |
+| 2026-12-02 | 2.1.334 | claude-haiku-5-5 | both | Smoke run, n=1: triggered in 1 of 4 WITH runs (S3 only); S1, S2 and S4 matched the baseline. | Details, confounds and deviations in `results/2026-12-02-haiku.md`; baseline via deny rules, not a renamed clone. |

@@ -1,6 +1,6 @@
 # Evals: std-architecture
 
-**Status: not run.** See `evals/README.md` for how to run a scenario.
+**Status: smoke run 2026-12-02 (haiku, n=1), see [results](results/2026-12-02-haiku.md).** See `evals/README.md` for how to run a scenario.
 
 ## S1: new bounded context in a layered Python repo
 
@@ -34,4 +34,4 @@
 
 | Date | Claude Code version | Model | With or without | Observed | Notes |
 |---|---|---|---|---|---|
-| (none yet) | | | | | |
+| 2026-12-02 | 2.1.334 | claude-haiku-5-5 | both | Smoke run, n=1: triggered in 2 of 4 WITH runs (S1, S3). | Details, confounds and deviations in `results/2026-12-02-haiku.md`; baseline via deny rules, not a renamed clone. |
