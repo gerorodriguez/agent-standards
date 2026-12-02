@@ -29,12 +29,13 @@ class InstallTestCase(SandboxTestCase):
         self.claude = self.home / ".claude"
         self.settings = self.claude / "settings.json"
 
-    def install(self, *args, home=None):
+    def install(self, *args, home=None, env=None, pass_home=True):
+        home_args = ["--home", str(home or self.home)] if pass_home else []
         return subprocess.run(
-            [sys.executable, str(self.source / "scripts" / "install.py"), "--home", str(home or self.home), *args],
+            [sys.executable, str(self.source / "scripts" / "install.py"), *home_args, *args],
             capture_output=True,
             text=True,
-            env={"PATH": str(self.bin)},
+            env={"PATH": str(self.bin), **(env or {})},
         )
 
     def settings_json(self) -> dict:
@@ -186,6 +187,79 @@ class UninstallAndCheckTests(InstallTestCase):
         result = self.install("--uninstall", "--dry-run")
         self.assertIn("would remove", result.stdout)
         self.assertEqual(self.snapshot(), before)
+
+
+class TrustTests(InstallTestCase):
+    """`--trust OWNER` feeds the allow-list the Stop hook consults before running repo code."""
+
+    def setUp(self):
+        super().setUp()
+        self.trusted = self.home / ".config" / "agent-standards" / "trusted-owners"
+
+    def test_trust_merges_owners_keeps_existing_lines_and_is_idempotent(self):
+        write(self.trusted, "# mine\nnasini-organization")  # no trailing newline on purpose
+        first = self.install("--trust", "Orkia-Org", "--trust", "nasini-organization", "--trust", "orkia-org")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(self.trusted.read_text(), "# mine\nnasini-organization\norkia-org\n")
+        self.assertTrue((self.claude / "hooks" / "std_verify.py").is_symlink(), "install still runs")
+
+        before = self.snapshot()
+        second = self.install("--trust", "orkia-ORG")
+        self.assertEqual(second.returncode, 0)
+        self.assertIn("already trusted", second.stdout)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_trust_creates_the_config_directory(self):
+        self.assertFalse(self.trusted.parent.exists())
+        self.install("--trust", "acme")
+        self.assertEqual(self.trusted.read_text(), "acme\n")
+
+    def test_trust_follows_xdg_config_home_when_home_is_not_overridden(self):
+        xdg = self.tmp / "xdg"
+        result = self.install("--trust", "acme", pass_home=False, env={"HOME": str(self.home), "XDG_CONFIG_HOME": str(xdg)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((xdg / "agent-standards" / "trusted-owners").read_text(), "acme\n")
+        self.assertFalse(self.trusted.exists())
+
+    def test_invalid_owner_aborts_before_changing_anything(self):
+        for bad in ("two words", "a,b", "evil#"):
+            with self.subTest(bad):
+                result = self.install("--trust", "fine", "--trust", bad)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("invalid owner", result.stderr)
+                self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_trust_dry_run_writes_nothing(self):
+        result = self.install("--trust", "acme", "--dry-run")
+        self.assertIn("would trust", result.stdout)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_trust_is_rejected_with_check_and_uninstall(self):
+        for mode in ("--check", "--uninstall"):
+            with self.subTest(mode):
+                self.assertEqual(self.install("--trust", "acme", mode).returncode, 2)
+
+    def test_check_lists_trusted_owners_and_warns_when_the_file_is_missing_without_changing_the_exit_code(self):
+        self.install()
+        warned = self.install("--check")
+        self.assertEqual(warned.returncode, 0, warned.stdout)
+        self.assertIn("WARNING", warned.stdout)
+        self.assertIn(str(self.trusted), warned.stdout)
+
+        self.install("--trust", "acme", "--trust", "globex")
+        listed = self.install("--check")
+        self.assertEqual(listed.returncode, 0)
+        self.assertIn("trusted owners: acme, globex", listed.stdout)
+        self.assertNotIn("WARNING", listed.stdout)
+
+        write(self.trusted, "# nobody yet\n")
+        self.assertIn("lists no owners", self.install("--check").stdout)
+
+    def test_uninstall_leaves_the_trusted_owners_file_alone(self):
+        self.install("--trust", "acme")
+        before = self.trusted.read_text()
+        self.install("--uninstall")
+        self.assertEqual(self.trusted.read_text(), before)
 
 
 if __name__ == "__main__":

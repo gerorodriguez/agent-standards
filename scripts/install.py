@@ -4,9 +4,13 @@
 Links every skills/std-* directory into <home>/.claude/skills (and into
 <home>/.agents/skills when that directory exists), links the Stop hook into
 <home>/.claude/hooks and registers it in <home>/.claude/settings.json without
-touching anything else.
+touching anything else. `--trust OWNER` (repeatable) adds git remote owners to
+<home>/.config/agent-standards/trusted-owners: the Stop hook only verifies repos
+with no remote or whose remote owner is listed there (or in STD_TRUSTED_OWNERS).
+When --home is not given and XDG_CONFIG_HOME is set, that directory is used.
 
 Usage: install.py [--dry-run] [--check] [--uninstall] [--home PATH] [--no-agents-dir]
+                  [--trust OWNER ...]
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ REPO_REAL = Path(os.path.realpath(REPO))
 HOOK_NAME = "std_verify.py"
 HOOK_COMMAND = 'python3 "$HOME/.claude/hooks/std_verify.py"'
 HOOK_GROUP = {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 600}]}
+OWNER_RE = re.compile(r"[A-Za-z0-9._-]+")
 
 
 class InstallError(Exception):
@@ -191,14 +196,69 @@ def save_settings(settings: Settings, new_data: dict) -> str | None:
 
 
 # --------------------------------------------------------------------------
+# trusted-owners
+# --------------------------------------------------------------------------
+
+
+def read_owners(path: Path) -> list[str] | None:
+    """Owners listed in the file (lowercased, comments and blanks ignored); None if it is missing."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    owners = (line.split("#", 1)[0].strip().lower() for line in text.splitlines())
+    return [owner for owner in owners if owner]
+
+
+def validate_owners(owners: list[str]) -> list[str]:
+    cleaned = []
+    for owner in owners:
+        owner = owner.strip().lower()
+        if not OWNER_RE.fullmatch(owner):
+            raise InstallError(f"invalid owner {owner!r}: use a git host user or organization name")
+        if owner not in cleaned:
+            cleaned.append(owner)
+    return cleaned
+
+
+def add_owners(path: Path, owners: list[str], dry_run: bool) -> None:
+    existing = read_owners(path) or []
+    prefix = "would " if dry_run else ""
+    new = []
+    for owner in owners:
+        if owner in existing:
+            print(f"ok          owner {owner} already trusted")
+        else:
+            print(f"{prefix}trust       owner {owner} in {path}")
+            new.append(owner)
+    if not new or dry_run:
+        return
+    real = Path(os.path.realpath(path))
+    real.parent.mkdir(parents=True, exist_ok=True)
+    text = real.read_text(encoding="utf-8") if real.exists() else ""
+    if text and not text.endswith("\n"):
+        text += "\n"
+    fd, tmp_name = tempfile.mkstemp(dir=real.parent, prefix=".trusted-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text + "".join(f"{owner}\n" for owner in new))
+        os.replace(tmp_name, real)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+
+# --------------------------------------------------------------------------
 # Commands
 # --------------------------------------------------------------------------
 
 
-def do_install(home: Path, include_agents: bool, dry_run: bool) -> int:
+def do_install(home: Path, include_agents: bool, dry_run: bool, trust_path: Path, owners: list[str]) -> int:
     hook_source = REPO / "hooks" / HOOK_NAME
     if not hook_source.is_file():
         raise InstallError(f"{hook_source} not found")
+    owners = validate_owners(owners)
     settings = load_settings(home / ".claude" / "settings.json")
     new_data = None if is_registered(settings.data) else with_hook(settings.data)  # validates shape up front
 
@@ -225,6 +285,8 @@ def do_install(home: Path, include_agents: bool, dry_run: bool) -> int:
             backup = save_settings(settings, new_data)
             if backup:
                 print(f"backup      {backup}")
+    if owners:
+        add_owners(trust_path, owners, dry_run)
     return 1 if refused else 0
 
 
@@ -253,7 +315,7 @@ def do_uninstall(home: Path, include_agents: bool, dry_run: bool) -> int:
     return 0
 
 
-def do_check(home: Path, include_agents: bool) -> int:
+def do_check(home: Path, include_agents: bool, trust_path: Path) -> int:
     all_ok = True
     for link in plan_links(home, include_agents):
         state = link_state(link)
@@ -266,6 +328,14 @@ def do_check(home: Path, include_agents: bool) -> int:
         return 1
     all_ok &= registered
     print(f"{'ok' if registered else 'MISSING':<9}  hook registered in settings.json")
+    owners = read_owners(trust_path)
+    advice = "the Stop hook verifies only repos without a git remote (run install.py --trust OWNER or set STD_TRUSTED_OWNERS)"
+    if owners is None:
+        print(f"WARNING    no trusted-owners file at {trust_path}: {advice}")
+    elif not owners:
+        print(f"WARNING    {trust_path} lists no owners: {advice}")
+    else:
+        print(f"{'ok':<9}  trusted owners: {', '.join(owners)}")
     return 0 if all_ok else 1
 
 
@@ -276,16 +346,25 @@ def main(argv=None) -> int:
     parser.add_argument("--uninstall", action="store_true", help="remove only what points into this repo")
     parser.add_argument("--home", default=None, help="home directory (default: $HOME)")
     parser.add_argument("--no-agents-dir", action="store_true", help="do not link into ~/.agents/skills")
+    parser.add_argument(
+        "--trust", action="append", default=[], metavar="OWNER",
+        help="trust repos whose git remote belongs to OWNER (repeatable; install only)",
+    )
     args = parser.parse_args(argv)
+    if args.trust and (args.check or args.uninstall):
+        parser.error("--trust only applies when installing")
 
     home = Path(args.home or os.environ.get("HOME") or Path.home())
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    config_home = Path(xdg) if xdg and args.home is None else home / ".config"
+    trust_path = config_home / "agent-standards" / "trusted-owners"
     include_agents = not args.no_agents_dir and (home / ".agents" / "skills").is_dir()
     try:
         if args.check:
-            return do_check(home, include_agents)
+            return do_check(home, include_agents, trust_path)
         if args.uninstall:
             return do_uninstall(home, include_agents, args.dry_run)
-        return do_install(home, include_agents, args.dry_run)
+        return do_install(home, include_agents, args.dry_run, trust_path, args.trust)
     except InstallError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
