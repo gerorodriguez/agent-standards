@@ -1,5 +1,7 @@
 ## Objetivo
 
+Describe el cambio funcional y por que existe.
+
 ## Cambios
 
 - Backend:
@@ -9,7 +11,15 @@
 ## Validacion
 
 - [ ] `make ci`
+- [ ] Validacion manual relevante:
 
 ## Variables / Migraciones
 
-## Riesgos (rollback)
+- Variables nuevas:
+- Cambios de schema:
+- Deploy requerido:
+
+## Riesgos
+
+- Riesgos conocidos:
+- Rollback:

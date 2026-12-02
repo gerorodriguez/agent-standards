@@ -2,7 +2,7 @@
 
 Standards profile: $profile
 
-Placeholder template: finalized with the content work unit. Keep this file at 100 lines or fewer.
+<!-- Fill in: one or two lines on what this repo is and who uses it. Delete these comments when done. -->
 
 ## Stack
 
@@ -10,22 +10,31 @@ $stacks
 
 ## Verify
 
-Run these before finishing and report the output:
+Run these before finishing and report the real output. Never edit, skip or disable them to get a pass.
 
 ```sh
 $verify_commands
 ```
 
+<!-- Hand-check the commands above: detection lists tools, not your real workflow. Run each one. -->
+
 ## Conventions
 
-Follow the `std-*` skills (commits and PRs, verify, architecture) for the details.
+- Commits, branches and PRs: follow the `std-commits-prs` skill and the profile above.
+- Verification and the Stop hook: follow the `std-verify` skill.
+- Layers and imports: follow the `std-architecture` skill.
+- Decisions go in `docs/decisions/` as ADRs; link tickets in commits and PRs.
+- Never commit, push, open a PR or deploy unless asked.
 
 ## Hard rules
 
-- Add the repo-specific rules here.
+<!-- Repo-specific, non-negotiable rules only (data safety, migrations, generated files, secrets). One line each. -->
+
+- TODO: add the repo-specific rules.
 
 ## Docs
 
 | Topic | Where |
 | --- | --- |
 | Decisions | `docs/decisions/` |
+| TODO: setup, architecture, runbooks | `docs/...` |
