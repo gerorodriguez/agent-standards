@@ -24,8 +24,10 @@ class InstallTestCase(SandboxTestCase):
         (self.source / "hooks").mkdir()
         shutil.copy(REPO_ROOT / "scripts" / "install.py", self.source / "scripts" / "install.py")
         shutil.copy(REPO_ROOT / "hooks" / "std_verify.py", self.source / "hooks" / "std_verify.py")
-        for name in ("std-alpha", "std-beta", "not-ours"):
+        # `imported-gamma` stands for a skill imported as authored (not std-*); `drafts` has no SKILL.md.
+        for name in ("std-alpha", "std-beta", "imported-gamma"):
             write(self.source / "skills" / name / "SKILL.md", f"# {name}\n")
+        write(self.source / "skills" / "drafts" / "notes.md", "not a skill\n")
         self.claude = self.home / ".claude"
         self.settings = self.claude / "settings.json"
 
@@ -72,7 +74,7 @@ class InstallTests(InstallTestCase):
             link = self.claude / "skills" / skill
             self.assertTrue(link.is_symlink())
             self.assertEqual(link.resolve(), (self.source / "skills" / skill).resolve())
-        self.assertFalse((self.claude / "skills" / "not-ours").exists())
+        self.assertFalse((self.claude / "skills" / "drafts").exists(), "only dirs with a SKILL.md are skills")
         hook_link = self.claude / "hooks" / "std_verify.py"
         self.assertEqual(hook_link.resolve(), (self.source / "hooks" / "std_verify.py").resolve())
         self.assertFalse((self.home / ".agents").exists())
@@ -119,6 +121,24 @@ class InstallTests(InstallTestCase):
         self.assertTrue((self.claude / "hooks" / "std_verify.py").is_symlink())
         self.assertEqual(self.settings_json()["hooks"]["Stop"], [OUR_GROUP])
 
+    def test_every_skill_directory_is_linked_not_only_std_ones(self):
+        self.assertEqual(self.install().returncode, 0)
+        imported = self.claude / "skills" / "imported-gamma"
+        self.assertTrue(imported.is_symlink())
+        self.assertEqual(imported.resolve(), (self.source / "skills" / "imported-gamma").resolve())
+
+    def test_existing_real_directory_is_refused_with_advice_and_left_untouched(self):
+        mine = write(self.claude / "skills" / "imported-gamma" / "SKILL.md", "my own copy\n")
+
+        result = self.install()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("REFUSED", result.stdout)
+        self.assertIn("move the existing directory away first", result.stdout)
+        self.assertFalse((self.claude / "skills" / "imported-gamma").is_symlink())
+        self.assertEqual(mine.read_text(), "my own copy\n")
+        self.assertTrue((self.claude / "skills" / "std-alpha").is_symlink(), "other skills are still linked")
+
     def test_invalid_settings_json_aborts_before_changing_anything(self):
         write(self.settings, "{ this is not json")
         result = self.install()
@@ -141,7 +161,7 @@ class InstallTests(InstallTestCase):
         self.assertEqual(list((self.home / ".agents" / "skills").iterdir()), [])
         self.install()
         self.assertTrue((self.home / ".agents" / "skills" / "std-alpha").is_symlink())
-        self.assertFalse((self.home / ".agents" / "skills" / "not-ours").exists())
+        self.assertFalse((self.home / ".agents" / "skills" / "drafts").exists())
 
 
 class UninstallAndCheckTests(InstallTestCase):
@@ -162,6 +182,21 @@ class UninstallAndCheckTests(InstallTestCase):
         self.assertTrue(mine.exists())
         self.assertTrue((self.claude / "skills" / "foreign-link").is_symlink())
         self.assertEqual(self.settings_json(), {"hooks": {"Stop": [OTHER_STOP_GROUP]}, "model": "opus"})
+
+    def test_imported_skill_is_reported_by_check_and_removed_by_uninstall(self):
+        self.install()
+        listed = self.install("--check")
+        self.assertEqual(listed.returncode, 0, listed.stdout)
+        self.assertIn("skill imported-gamma", listed.stdout)
+
+        (self.claude / "skills" / "imported-gamma").unlink()
+        broken = self.install("--check")
+        self.assertEqual(broken.returncode, 1)
+        self.assertRegex(broken.stdout, r"MISSING\s+skill imported-gamma")
+
+        self.install()
+        self.install("--uninstall")
+        self.assertFalse((self.claude / "skills" / "imported-gamma").is_symlink())
 
     def test_uninstall_after_a_fresh_install_leaves_empty_settings(self):
         self.install()

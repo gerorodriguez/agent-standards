@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Install agent-standards into a Claude Code home (idempotent, stdlib only).
 
-Links every skills/std-* directory into <home>/.claude/skills (and into
+Links every skills/<name> directory that holds a SKILL.md (std-* skills and imported
+skills alike) into <home>/.claude/skills (and into
 <home>/.agents/skills when that directory exists), links the Stop hook into
 <home>/.claude/hooks and registers it in <home>/.claude/settings.json without
 touching anything else. `--trust OWNER` (repeatable) adds git remote owners to
@@ -49,7 +50,8 @@ class Link:
 
 def plan_links(home: Path, include_agents: bool) -> list[Link]:
     links: list[Link] = []
-    skills = sorted(p for p in (REPO / "skills").glob("std-*") if p.is_dir()) if (REPO / "skills").is_dir() else []
+    skills_dir = REPO / "skills"
+    skills = sorted(p for p in skills_dir.iterdir() if (p / "SKILL.md").is_file()) if skills_dir.is_dir() else []
     dirs = [home / ".claude" / "skills"]
     if include_agents:
         dirs.append(home / ".agents" / "skills")
@@ -270,7 +272,11 @@ def do_install(home: Path, include_agents: bool, dry_run: bool, trust_path: Path
             print(f"ok          {link.label}")
         elif state == "conflict":
             refused += 1
-            print(f"REFUSED     {link.label}: {link.target} exists and is not a symlink to this repo")
+            noun = "directory" if link.target.is_dir() and not link.target.is_symlink() else "entry"
+            print(
+                f"REFUSED     {link.label}: {link.target} exists and is not a symlink to this repo; "
+                f"move the existing {noun} away first, then run the installer again"
+            )
         else:
             print(f"{prefix}link        {link.label}")
             if not dry_run:
