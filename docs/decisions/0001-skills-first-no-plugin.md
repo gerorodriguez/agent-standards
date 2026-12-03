@@ -5,7 +5,7 @@
 
 ## Decision
 
-Skills (the open `SKILL.md` format) are the portable unit of this standard. They are installed by symlink: `make install` links each `skills/std-*` directory into `~/.claude/skills` and, when it exists, `~/.agents/skills`. There is no plugin for now; a plugin wrapper may come later. Instruction files stay short and hand-written: `AGENTS.md` is canonical (at most 100 lines) and `CLAUDE.md` is a one-line `@AGENTS.md` shim.
+Skills (the open `SKILL.md` format) are the portable unit of this standard. They are installed by symlink: `make install` links each skill directory under `skills/` (`std-*` and imported skills) into `~/.claude/skills` and, when it exists, `~/.agents/skills`. There is no plugin for now; a plugin wrapper may come later. Instruction files stay short and hand-written: `AGENTS.md` is canonical (at most 100 lines) and `CLAUDE.md` is a one-line `@AGENTS.md` shim.
 
 ## Context
 

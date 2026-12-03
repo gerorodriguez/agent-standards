@@ -1,6 +1,6 @@
 # agent-standards
 
-One shared, portable standard for agentic work at NASINI and Orkia: a constitution, org and stack profiles, four skills and a Stop hook that enforces verification.
+One shared, portable standard for agentic work at NASINI and Orkia: a constitution, org and stack profiles, four `std-*` skills plus the imported `testing-pragmatico`, and a Stop hook that enforces verification.
 
 ## What and why
 
@@ -19,7 +19,7 @@ python3 scripts/install.py --dry-run  # print the plan, change nothing
 make uninstall                        # remove only what points into this repo
 ```
 
-`make install` links `skills/std-*` into `~/.claude/skills` (and `~/.agents/skills` if it exists), links `hooks/std_verify.py` into `~/.claude/hooks`, and appends a `Stop` group to `~/.claude/settings.json` after a timestamped backup. It never touches existing hooks, is idempotent, and refuses to replace a real directory. Needs Python 3.12 and git; scripts use the stdlib only.
+`make install` links every `skills/<name>` that holds a `SKILL.md` (the four `std-*` skills and `testing-pragmatico`) into `~/.claude/skills` (and `~/.agents/skills` if it exists), links `hooks/std_verify.py` into `~/.claude/hooks`, and appends a `Stop` group to `~/.claude/settings.json` after a timestamped backup. It never touches existing hooks, is idempotent, and refuses to replace a real directory (move it away first). Needs Python 3.12 and git; scripts use the stdlib only.
 
 ## Use
 
@@ -37,7 +37,7 @@ make uninstall                        # remove only what points into this repo
 | `AGENTS.md`, `CLAUDE.md` | Rules for working on this repo; `CLAUDE.md` is the `@AGENTS.md` shim |
 | `core/constitution.md` | Universal rules, 60 lines or fewer |
 | `profiles/` | `nasini.md`, `orkia.md`, `stacks/python.md`, `stacks/typescript.md` |
-| `skills/` | `std-commits-prs`, `std-verify`, `std-architecture`, `std-bootstrap-repo` |
+| `skills/` | `std-commits-prs`, `std-verify`, `std-architecture`, `std-bootstrap-repo`; plus `testing-pragmatico`, imported and kept as authored (the user owns it; the lint checks its structure only) |
 | `hooks/std_verify.py` | The Stop hook; also importable (`detect_checks`) |
 | `scripts/` | `install.py`, `lint_skills.py`, `bootstrap_repo.py` |
 | `templates/` | AGENTS.md template, CLAUDE.md shim, PR templates per profile |
@@ -49,7 +49,7 @@ make uninstall                        # remove only what points into this repo
 
 1. Start from an observed failure, not a guess.
 2. Write or extend at least 3 scenarios in `evals/<skill>.md`; run them without the skill first (`evals/README.md`).
-3. Make the smallest change to `skills/<name>/SKILL.md`; put detail in `references/` and `assets/`.
+3. Make the smallest change to `skills/std-<name>/SKILL.md`; put detail in `references/` and `assets/`. Imported skills stay as authored.
 4. Run `make check` (lints the skills, runs the tests).
 5. Open a PR that includes the eval observations.
 
