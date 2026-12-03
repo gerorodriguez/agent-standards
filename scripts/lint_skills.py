@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Lint the skills in this repo against the LLM-first skill style (stdlib only).
 
+Skills named std-* are authored here and get the strict rules. Any other skill
+directory is an imported skill kept as authored: only its structure is checked
+(SKILL.md exists, frontmatter parses, `name` equals the directory, `description`
+is present; folded `>-` and `|` descriptions are fine).
+
 Usage: lint_skills.py [--root PATH]
 
 Prints `file: message` for errors and `file: warning: message` for warnings.
@@ -23,6 +28,8 @@ SECTIONS = [
     "References",
 ]
 REQUIRED_SECTIONS = {"Activation Contract", "Hard Rules", "Output Contract"}
+STRICT_PREFIX = "std-"
+BLOCK_SCALARS = {">", "|", ">-", "|-", ">+", "|+"}
 NAME_RE = re.compile(r"[a-z0-9-]{1,64}")
 KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):[ \t]*(.*)$")
 PATH_RE = re.compile(r"(?<![\w./-])((?:references|assets)/[\w./-]+)")
@@ -140,6 +147,25 @@ def check_sections(report: Report, file: str, body: str) -> dict[str, str]:
     return texts
 
 
+def has_description(top: dict[str, str], multiline: bool) -> bool:
+    raw = top.get("description")
+    if raw is None:
+        return False
+    # `description: >-` (or `|`, or an empty value) only counts when text follows on indented lines.
+    return multiline if raw == "" or raw in BLOCK_SCALARS else True
+
+
+def lint_imported(report: Report, file: str, skill_dir: Path, top: dict[str, str], multiline: bool) -> None:
+    """Imported skills are kept as authored: structure only."""
+    name = top.get("name", "").strip("\"'")
+    if not name:
+        report.error(file, "frontmatter is missing `name`")
+    elif name != skill_dir.name:
+        report.error(file, f'name "{name}" must equal the directory name "{skill_dir.name}"')
+    if not has_description(top, multiline):
+        report.error(file, "frontmatter is missing `description`")
+
+
 def lint_skill(report: Report, root: Path, skill_dir: Path) -> None:
     skill_md = skill_dir / "SKILL.md"
     file = str(skill_md.relative_to(root))
@@ -152,6 +178,9 @@ def lint_skill(report: Report, root: Path, skill_dir: Path) -> None:
         return
     front_lines, body = parts
     top, meta, multiline = parse_frontmatter(front_lines)
+    if not skill_dir.name.startswith(STRICT_PREFIX):
+        lint_imported(report, file, skill_dir, top, multiline)
+        return
 
     for key in ("name", "description", "license"):
         if not top.get(key):

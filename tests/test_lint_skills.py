@@ -58,7 +58,7 @@ VIOLATIONS = [
     ("no author", "std-demo", swap('  author: "tester"\n', ""), "`metadata.author`"),
     ("no version", "std-demo", swap('  version: "1.0"\n', ""), "`metadata.version`"),
     ("name differs from dir", "std-demo", swap("name: std-demo", "name: std-other"), "must equal the directory"),
-    ("name charset", "Std_Demo", swap("name: std-demo", "name: Std_Demo"), "must match"),
+    ("name charset", "std-Demo", swap("name: std-demo", "name: std-Demo"), "must match"),
     (
         "description on several lines",
         "std-demo",
@@ -125,11 +125,14 @@ class SkillRuleTests(LintTestCase):
                 self.assertIn(f"skills/{dirname}/SKILL.md: ", result.stdout)
                 self.assertIn(fragment, result.stdout)
 
-    def test_directory_without_skill_md_fails(self):
-        write(self.tmp / "tree" / "skills" / "std-empty" / "notes.txt", "x")
-        result = self.lint()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("missing SKILL.md", result.stdout)
+    def test_directory_without_skill_md_fails_for_std_and_imported_skills(self):
+        for dirname in ("std-empty", "imported-empty"):
+            with self.subTest(dirname):
+                root = self.tmp / dirname
+                write(root / "skills" / dirname / "notes.txt", "x")
+                result = self.lint(root)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("missing SKILL.md", result.stdout)
 
     def test_soft_limits_warn_without_failing(self):
         long_description = swap(DESCRIPTION, 'description: "Trigger: ' + "a" * 180 + '"\n')
@@ -137,6 +140,52 @@ class SkillRuleTests(LintTestCase):
         result = self.lint(root)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(result.stdout.count("warning:"), 2)
+
+
+def imported(front: str, body: str = "# Imported\n\n## 1. Una seccion libre\n\ntexto\n") -> str:
+    return f"---\nname: imported-demo\n{front}---\n{body}"
+
+
+class ImportedSkillTests(LintTestCase):
+    """Skills not named std-* are kept as authored: only their structure is checked."""
+
+    def test_imported_skill_is_not_held_to_the_std_style(self):
+        fronts = {
+            "folded": "description: >-\n  Use this when writing tests in any project.\n  Folded over several lines.\n",
+            "literal": "description: |\n  Use this when writing tests.\n",
+            "plain, no Trigger": "description: Use this when testing: anything goes\n",
+        }
+        huge_free_form_body = "# Imported\n\n## 1. Una seccion libre\n\n" + "palabra " * 1500 + "\n"
+        for n, (label, front) in enumerate(fronts.items()):
+            with self.subTest(label):
+                root = self.tree(imported(front, huge_free_form_body), "imported-demo", name=f"case-{n}")
+                result = self.lint(root)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertIn("1 skill(s), 0 error(s), 0 warning(s)", result.stdout)
+
+    def test_imported_skill_structure_violations_fail(self):
+        cases = [
+            ("name differs from dir", "---\nname: other\ndescription: >-\n  x\n---\nbody\n", "must equal the directory"),
+            ("missing name", "---\ndescription: x\n---\nbody\n", "missing `name`"),
+            ("missing description", "---\nname: imported-demo\n---\nbody\n", "missing `description`"),
+            ("empty folded description", "---\nname: imported-demo\ndescription: >-\n---\nbody\n", "missing `description`"),
+            ("no frontmatter", "just a body\n", "frontmatter"),
+        ]
+        for n, (label, text, fragment) in enumerate(cases):
+            with self.subTest(label):
+                root = self.tree(text, "imported-demo", name=f"case-{n}")
+                result = self.lint(root)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("skills/imported-demo/SKILL.md: ", result.stdout)
+                self.assertIn(fragment, result.stdout)
+
+    def test_std_skills_keep_the_strict_rules_next_to_imported_ones(self):
+        root = self.tree(imported("description: >-\n  fine as authored\n"), "imported-demo", name="mixed")
+        write(root / "skills" / "std-bad" / "SKILL.md", swap(DESCRIPTION, 'description: "Use when demoing"\n')(VALID.replace("std-demo", "std-bad")))
+        result = self.lint(root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("skills/std-bad/SKILL.md: description must start", result.stdout)
+        self.assertNotIn("skills/imported-demo", result.stdout)
 
 
 class ContextBudgetTests(LintTestCase):
