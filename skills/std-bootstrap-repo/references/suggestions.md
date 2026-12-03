@@ -7,7 +7,7 @@ Present these as options in the final message. Create none of them unless the us
 | Profile | Suggestion |
 |---|---|
 | nasini | If the repo has no CI (app-conciliaciones, liquidaciones and Scripts-IT had none on 2026-12-02), propose a workflow that runs the `Verify` commands on push and pull request. Runner labels: `["self-hosted","nasini"]` (GitHub-hosted minutes ran out on 2026-11-25). The org's `ci-templates` repo has reusable workflows for deploy and terraform only; there is no shared lint or test template yet, so adding one is a recommendation for the org, not an existing option. |
-| orkia | CI already runs `make ci` (lint, build, test). Suggest only gaps: a `typecheck` script, frontend tests. |
+| orkia | CI already runs lint, build and test for both packages. Suggest only gaps: a `typecheck` script, frontend tests in `make ci`. |
 
 ## Pre-commit
 

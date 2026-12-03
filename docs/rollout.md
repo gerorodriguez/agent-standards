@@ -41,5 +41,5 @@ Verified on 2026-12-02 against `orkia-admin` at `7b322e0` (branch `feat/ork-71-a
 | 6 | Stale production `phone_number_id` | `workflows/AGENTS.md` lists `1081688938354635`; root `AGENTS.md` says that id is obsolete and production is `1270523359469761` | Update `workflows/AGENTS.md` |
 | 7 | AI `Co-Authored-By` trailers despite the owner's no-attribution rule | 2 of the last 60 commits (`7b322e0`, `938c882`) carry one | Stop adding the trailer; do not rewrite history |
 | 8 | No typecheck gate | No `typecheck` script in `backend/package.json` or `frontend/package.json` | Add `typecheck` (`tsc --noEmit`) to both and to `make ci` |
-| 9 | Frontend has no tests | No `*.test.*` or `*.spec.*` under `frontend/`; `AGENTS.md` says it is tracked in ORK-34 | Add behavior tests at the edges; start with one critical flow |
+| 9 | `make ci` skips frontend tests (rechecked 2026-12-03 at `dc876f4`; the earlier "no tests" gap is closed) | `Makefile` `test` runs `backend` only; `frontend` has Vitest tests and CI runs them | Add `cd frontend && npm test` to the `test` target |
 | 10 | Commit naming rule is out of date (found while verifying) | `AGENTS.md` says `feat:`, `fix:`, `refactor:`, `docs:`; history uses `type(scope): subject (ORK-NN) (#PR)` with more types | Update `AGENTS.md` to the format in `profiles/orkia.md` |

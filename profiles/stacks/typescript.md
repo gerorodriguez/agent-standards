@@ -8,7 +8,7 @@ Conventions for TypeScript repos (Node backends and Vite/Next frontends). Items 
 | --- | --- |
 | Lint | `eslint` with a flat config (`eslint.config.*`); expose it as the `lint` script. |
 | Typecheck | **Proposal:** add a `typecheck` script (`tsc --noEmit`). Orkia has none in either package; OMS-Frontend uses `tsc -b`. |
-| Tests | `vitest` or `jest` as the `test` script. Orkia backend uses Jest; Orkia frontend has no tests. |
+| Tests | `vitest` or `jest` as the `test` script. Orkia backend uses Jest; Orkia frontend uses Vitest. |
 | Boundaries | **Proposal:** `eslint-plugin-boundaries` or `dependency-cruiser`; templates in `skills/std-architecture/assets/`. |
 | Commits | `commitlint` (with Husky) where present, e.g. OMS-Frontend. |
 

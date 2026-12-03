@@ -6,7 +6,7 @@ Facts and rules for Orkia (personal SaaS). Snapshot of 2026-12-02 from `orkia-ad
 
 - Multi-tenant SaaS for elder-care residences. Staff use WhatsApp (via Kapso); a web panel covers operations.
 - Backend: NestJS 11 + Fastify + TypeScript in `backend/`, tested with Jest.
-- Frontend: Next.js in `frontend/`; lint + build only, no tests.
+- Frontend: Next.js in `frontend/`, tested with Vitest (checked 2026-12-03 at `dc876f4`).
 - Kapso workflows: JS functions in `workflows/`. Data: Supabase (PostgreSQL), migrations in `supabase/migrations/`.
 
 ## Backend layering (verified in `backend/src` and `docs/backend.md`)
@@ -34,10 +34,10 @@ Facts and rules for Orkia (personal SaaS). Snapshot of 2026-12-02 from `orkia-ad
 
 ## Verify
 
-`make ci` runs lint, build and test. In CI, each package runs `npm ci` first.
+`make ci` runs lint and build for both packages, but tests for the backend only: run frontend tests separately. In CI, each package runs `npm ci` first.
 
 - Backend: `npm run lint`, `npm run build`, `npm test`
-- Frontend: `npm run lint`, `npm run build`
+- Frontend: `npm run lint`, `npm test`, `npm run build`
 - `test:agent` and `test:llm-comparison` call real services: run them only when asked.
 - There is no `typecheck` script in either package. **Proposal:** add one (`tsc --noEmit`).
 

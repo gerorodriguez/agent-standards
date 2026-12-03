@@ -28,7 +28,7 @@ Use `.github/pull_request_template.md`. Its Spanish headings are:
 ## Riesgos        (known risks, rollback)
 ```
 
-- `make ci` runs lint, build and test; paste its result under Validacion.
+- `make ci` runs lint, build and backend tests; for frontend changes also run `npm test` in `frontend/`. Paste both results under Validacion.
 
 ## Repo rules that affect git
 
