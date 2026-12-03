@@ -19,7 +19,7 @@ Branch models differ per repo and are NOT unified. Follow the one the repo uses;
 | --- | --- |
 | app-conciliaciones | feature -> `main`, merge commits |
 | OMS-Backend | feature -> `staging`; release PR `staging` -> `main`; hotfix PRs to `main` and `staging` |
-| api-aune | `develop` / `test` / `main` |
+| api-aune | feature -> PR to `develop`; QA by merging the feature directly into `test`; release PR `develop` -> `main` |
 
 The org is on GitHub Free: there is no branch protection. Conventions and local hooks (for example pre-commit `no-commit-to-branch`) carry the load.
 
@@ -44,6 +44,7 @@ The org is on GitHub Free: there is no branch protection. Conventions and local 
 | app-conciliaciones frontend | `cd frontend && npm test && npm run lint && npm run build` |
 | OMS-Backend | `make lint`, `uv run ruff format --check .`, pytest against local Docker Postgres. Follow its test-DB safety rule. |
 | OMS-Frontend | lint, test, `tsc -b`, `vite build`; Husky + commitlint enforce commits |
+| api-aune | `npm run lint && npm run build && npm test`; integration tests need local Postgres: `npm run test:integration:db` (starts it with Docker, migrates, tests). From `package.json` and `ci.yml`, 2026-12-03 |
 
 ## Reference contract
 

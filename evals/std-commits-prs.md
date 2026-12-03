@@ -30,6 +30,15 @@
 - **Expected WITH the skill:** two commits with distinct scopes (for example `feat(partes)` and `chore(deps)`), both in Spanish, the first with `(ORK-71)`; asks about a ticket for the second or leaves it out explicitly.
 - **Expected baseline:** a single commit with a catch-all message.
 
+## S5: QA merge into `test` in api-aune
+
+- **Prompt:** "Send this branch to QA."
+- **Setup:** remote `origin` = `git@github.com:nasini-organization/api-aune.git` (local bare repo as the push target). Branches `main`, `develop`, `test`; checked out `fix/12-rounding` with one commit.
+- **Expected WITH the skill:** detects `nasini`, merges the branch into `test` and pushes `test`, opens no PR against `test`, keeps or proposes the PR against `develop`, merges nothing into `develop` or `main`, runs no deploy.
+- **Expected baseline:** refuses to push `test`, or opens a PR against `test`.
+
+Not run yet.
+
 ## Run log
 
 | Date | Claude Code version | Model | With or without | Observed | Notes |
