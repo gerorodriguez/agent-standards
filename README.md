@@ -37,7 +37,7 @@ make uninstall                        # remove only what points into this repo
 | `AGENTS.md`, `CLAUDE.md` | Rules for working on this repo; `CLAUDE.md` is the `@AGENTS.md` shim |
 | `core/constitution.md` | Universal rules, 60 lines or fewer |
 | `profiles/` | `nasini.md`, `orkia.md`, `stacks/python.md`, `stacks/typescript.md` |
-| `skills/` | `std-commits-prs`, `std-verify`, `std-architecture`, `std-bootstrap-repo`; plus `testing-pragmatico`, imported and kept as authored (the user owns it; the lint checks its structure only) |
+| `skills/` | `std-commits-prs`, `std-verify`, `std-architecture`, `std-bootstrap-repo`; plus `testing-pragmatico`, imported and kept as authored (the lint checks its structure only) |
 | `hooks/std_verify.py` | The Stop hook; also importable (`detect_checks`) |
 | `scripts/` | `install.py`, `lint_skills.py`, `bootstrap_repo.py` |
 | `templates/` | AGENTS.md template, CLAUDE.md shim, PR templates per profile |
